@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ЛР3 — Таблица + localStorage + Слайдер</title>
+  <style>
+    :root{
+      --accent:#ff8a00;
+      --accent2:#ff6a00;
+      --bg:#f6f7fb;
+      --text:#1f2a37;
+      --muted:#6b7280;
+      --card:#ffffff;
+      --border:#e5e7eb;
+      --danger:#ef4444;
+      --shadow: 0 10px 25px rgba(0,0,0,.08);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background: linear-gradient(180deg, #fff, var(--bg));
+    }
+    .container{
+      width:min(1100px, 92vw);
+      margin:32px auto 64px;
+      display:grid;
+      gap:24px;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card__head{
+      padding:18px 18px 12px;
+    }
+    .title{
+      margin:0 0 10px;
+      font-size:26px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    .line{
+      height:4px;
+      width:100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius:999px;
+    }
+    .card__body{ padding:18px; }
+
+    /* ====== Task 1: form + table ====== */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap:12px;
+      align-items:start;
+    }
+    .field{
+      grid-column: span 6;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .field--wide{ grid-column: span 12; }
+    label{
+      font-size:13px;
+      color:var(--muted);
+      font-weight:700;
+    }
+    input, textarea{
+      width:100%;
+      border:2px solid var(--border);
+      border-radius:12px;
+      padding:10px 12px;
+      font-size:14px;
+      outline:none;
+      transition:.15s border-color, .15s box-shadow;
+      background:#fff;
+    }
+    textarea{ min-height:90px; resize:vertical; }
+    input:focus, textarea:focus{
+      border-color: rgba(255,138,0,.6);
+      box-shadow: 0 0 0 4px rgba(255,138,0,.15);
+    }
+    .invalid{
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 4px rgba(239,68,68,.12) !important;
+    }
+    .error{
+      margin:0;
+      color:var(--danger);
+      font-weight:700;
+      font-size:14px;
+      display:none;
+    }
+    .actions{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-end;
+      grid-column: span 12;
+      margin-top:6px;
+    }
+    .btn{
+      border:none;
+      cursor:pointer;
+      padding:10px 14px;
+      border-radius:12px;
+      font-weight:800;
+      font-size:14px;
+      transition:.15s transform, .15s opacity;
+      user-select:none;
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn-primary{
+      color:#fff;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .btn-ghost{
+      background:#fff;
+      border:2px solid var(--border);
+      color:var(--text);
+    }
+
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border-radius:14px;
+      border:1px solid var(--border);
+      margin-top:14px;
+    }
+    thead th{
+      text-align:left;
+      padding:14px 12px;
+      color:#fff;
+      font-weight:900;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      font-size:14px;
+    }
+    tbody td{
+      padding:14px 12px;
+      border-top:1px solid var(--border);
+      vertical-align:top;
+      font-size:14px;
+      background:#fff;
+    }
+    tbody tr:nth-child(odd) td{
+      background: #fff7ea;
+    }
+    .td-actions{
+      width:1%;
+      white-space:nowrap;
+    }
+    .btn-danger{
+      background:#fff;
+      border:2px solid rgba(239,68,68,.35);
+      color:var(--danger);
+      font-weight:900;
+      padding:8px 10px;
+      border-radius:12px;
+    }
+
+    /* ====== Task 2: slider ====== */
+    .slider{
+      position:relative;
+      border-radius:var(--radius);
+      overflow:hidden;
+      border:1px solid var(--border);
+      box-shadow: var(--shadow);
+      background:#000;
+    }
+    .slider__viewport{
+      overflow:hidden;
+      width:100%;
+    }
+    .slider__track{
+      display:flex;
+      width:100%;
+      transform: translateX(0);
+      transition: transform .45s ease;
+    }
+    .slide{
+      min-width:100%;
+      height:320px;
+      position:relative;
+      display:flex;
+      align-items:flex-end;
+      justify-content:flex-start;
+      padding:18px;
+      color:#fff;
+      background: #111;
+    }
+    .slide::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.75));
+      pointer-events:none;
+    }
+    .slide__content{
+      position:relative;
+      max-width:720px;
+      display:grid;
+      gap:6px;
+    }
+    .slide__title{
+      margin:0;
+      font-size:26px;
+      font-weight:900;
+    }
+    .slide__text{
+      margin:0;
+      color: rgba(255,255,255,.88);
+      line-height:1.35;
+    }
+    .nav{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      pointer-events:none;
+      padding:0 10px;
+    }
+    .nav button{
+      pointer-events:auto;
+      width:44px;
+      height:44px;
+      border-radius:999px;
+      border:2px solid rgba(255,255,255,.35);
+      background: rgba(0,0,0,.35);
+      color:#fff;
+      font-size:22px;
+      font-weight:900;
+      cursor:pointer;
+      transition:.15s transform, .15s background, .15s opacity;
+    }
+    .nav button:hover{ background: rgba(0,0,0,.5); }
+    .nav button:active{ transform: translateY(1px); }
+    .dots{
+      position:absolute;
+      left:50%;
+      bottom:12px;
+      transform:translateX(-50%);
+      display:flex;
+      gap:8px;
+      padding:8px 10px;
+      background: rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.2);
+      border-radius:999px;
+      backdrop-filter: blur(6px);
+    }
+    .dot{
+      width:10px;
+      height:10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.6);
+      background: rgba(255,255,255,.25);
+      cursor:pointer;
+    }
+    .dot.active{
+      background:#fff;
+    }
+
+    @media (max-width: 820px){
+      .field{ grid-column: span 12; }
+      .slide{ height:280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ============ Task 1 ============ -->
+    <section class="card" id="task1">
+      <div class="card__head">
+        <h2 class="title">Задание 1 — Управление таблицей + localStorage</h2>
+        <div class="line"></div>
+      </div>
+      <div class="card__body">
+        <form id="dataForm" novalidate>
+          <div class="grid">
+            <div class="field">
+              <label for="company">Компания</label>
+              <input id="company" name="company" type="text" placeholder="Например: Яндекс" />
+            </div>
+
+            <div class="field">
+              <label for="position">Должность</label>
+              <input id="position" name="position" type="text" placeholder="Например: Frontend-разработчик" />
+            </div>
+
+            <!-- Email добавлен, чтобы выполнить требование задания про валидацию email -->
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" placeholder="name@example.com" />
+            </div>
+
+            <div class="field">
+              <label for="period">Период работы</label>
+              <input id="period" name="period" type="text" placeholder="Например: 2022 — настоящее время" />
+            </div>
+
+            <div class="field field--wide">
+              <label for="duties">Обязанности</label>
+              <textarea id="duties" name="duties" placeholder="Коротко перечислите обязанности"></textarea>
+            </div>
+
+            <p class="error" id="formError">Пожалуйста, исправьте ошибки в форме.</p>
+
+            <div class="actions">
+              <button class="btn btn-ghost" type="button" id="resetBtn">Очистить форму</button>
+              <button class="btn btn-primary" type="submit">Добавить</button>
+            </div>
+          </div>
+        </form>
+
+        <table aria-label="Опыт работы в IT">
+          <thead>
+            <tr>
+              <th>Компания</th>
+              <th>Должность</th>
+              <th>Email</th>
+              <th>Период</th>
+              <th>Обязанности</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ Task 2 ============ -->
+    <section class="card" id="task2">
+      <div class="card__head">
+        <h2 class="title">Задание 2 — Слайдер (без библиотек)</h2>
+        <div class="line"></div>
+      </div>
+      <div class="card__body">
+        <div class="slider" id="slider">
+          <div class="slider__viewport">
+            <div class="slider__track" id="track">
+              <!-- 4+ слайда -->
+              <div class="slide" style="background:
+                linear-gradient(135deg, rgba(255,138,0,.9), rgba(255,0,128,.65)),
+                url('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1400&q=60') center/cover;">
+                <div class="slide__content">
+                  <h3 class="slide__title">Слайд 1 — Портфолио</h3>
+                  <p class="slide__text">Коротко расскажите о себе и о том, что умеете делать на фронтенде.</p>
+                </div>
+              </div>
+
+              <div class="slide" style="background:
+                linear-gradient(135deg, rgba(0,185,255,.7), rgba(0,255,158,.45)),
+                url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=60') center/cover;">
+                <div class="slide__content">
+                  <h3 class="slide__title">Слайд 2 — Технологии</h3>
+                  <p class="slide__text">HTML/CSS, JavaScript, React, Git — можно вывести списком или карточками.</p>
+                </div>
+              </div>
+
+              <div class="slide" style="background:
+                linear-gradient(135deg, rgba(120,90,255,.75), rgba(255,200,0,.35)),
+                url('https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1400&q=60') center/cover;">
+                <div class="slide__content">
+                  <h3 class="slide__title">Слайд 3 — Проекты</h3>
+                  <p class="slide__text">Добавьте 2–3 проекта: описание, стек, ссылка на GitHub/демо.</p>
+                </div>
+              </div>
+
+              <div class="slide" style="background:
+                linear-gradient(135deg, rgba(0,0,0,.55), rgba(255,138,0,.55)),
+                url('https://images.unsplash.com/photo-1526378722435-8bda3f27d6e6?auto=format&fit=crop&w=1400&q=60') center/cover;">
+                <div class="slide__content">
+                  <h3 class="slide__title">Слайд 4 — Контакты</h3>
+                  <p class="slide__text">Сделайте призыв к действию: написать вам, перейти в Telegram, посмотреть резюме.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav">
+            <button type="button" id="prevBtn" aria-label="Назад">‹</button>
+            <button type="button" id="nextBtn" aria-label="Вперёд">›</button>
+          </div>
+
+          <div class="dots" id="dots" aria-label="Индикаторы слайдов"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================
+    // Task 1: Table CRUD + localStorage
+    // =========================
+    const STORAGE_KEY = "lr3_table_data_v1";
+
+    const form = document.getElementById("dataForm");
+    const resetBtn = document.getElementById("resetBtn");
+    const errBox = document.getElementById("formError");
+    const tbody = document.getElementById("tableBody");
+
+    const fields = {
+      company: document.getElementById("company"),
+      position: document.getElementById("position"),
+      email: document.getElementById("email"),   // уберите, если email не нужен
+      period: document.getElementById("period"),
+      duties: document.getElementById("duties"),
+    };
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultRows();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return getDefaultRows();
+        return parsed;
+      } catch {
+        return getDefaultRows();
+      }
+    }
+
+    function saveData(rows) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    }
+
+    // Исходные данные (как в вашей таблице из ЛР1) — можете заменить на свои
+    function getDefaultRows() {
+      return [
+        {
+          id: crypto.randomUUID(),
+          company: "Яндекс",
+          position: "Frontend-разработчик",
+          email: "frontend@yandex.ru",
+          period: "2022 — настоящее время",
+          duties: "Разработка пользовательских интерфейсов, оптимизация производительности",
+        },
+        {
+          id: crypto.randomUUID(),
+          company: "VK",
+          position: "Веб-разработчик",
+          email: "dev@vk.com",
+          period: "2020 — 2022",
+          duties: "Создание SPA-приложений, работа с React и Vue.js",
+        },
+        {
+          id: crypto.randomUUID(),
+          company: "Ozon",
+          position: "Junior Frontend Developer",
+          email: "junior@ozon.ru",
+          period: "2019 — 2020",
+          duties: "Верстка компонентов, участие в кодревью, тестирование",
+        },
+        {
+          id: crypto.randomUUID(),
+          company: "Тинькофф",
+          position: "Стажёр Frontend",
+          email: "intern@tinkoff.ru",
+          period: "2018 — 2019",
+          duties: "Изучение технологий, участие в учебных проектах, менторство",
+        },
+      ];
+    }
+
+    let rows = loadData();
+
+    function clearValidation() {
+      errBox.style.display = "none";
+      Object.values(fields).forEach(el => el.classList.remove("invalid"));
+    }
+
+    function validateForm() {
+      clearValidation();
+
+      const company = fields.company.value.trim();
+      const position = fields.position.value.trim();
+      const email = fields.email.value.trim();     // уберите, если email не нужен
+      const period = fields.period.value.trim();
+      const duties = fields.duties.value.trim();
+
+      let ok = true;
+
+      // 1) Пустые поля — все обязательны
+      if (!company) { fields.company.classList.add("invalid"); ok = false; }
+      if (!position) { fields.position.classList.add("invalid"); ok = false; }
+      if (!email) { fields.email.classList.add("invalid"); ok = false; } // уберите, если email не нужен
+      if (!period) { fields.period.classList.add("invalid"); ok = false; }
+      if (!duties) { fields.duties.classList.add("invalid"); ok = false; }
+
+      // 2) Проверка email (если поле есть)
+      if (email && !emailRegex.test(email)) {
+        fields.email.classList.add("invalid");
+        ok = false;
+      }
+
+      if (!ok) errBox.style.display = "block";
+      return ok;
+    }
+
+    function renderTable() {
+      tbody.innerHTML = "";
+
+      rows.forEach((r) => {
+        const tr = document.createElement("tr");
+
+        const tdCompany = document.createElement("td");
+        tdCompany.textContent = r.company;
+
+        const tdPosition = document.createElement("td");
+        tdPosition.textContent = r.position;
+
+        const tdEmail = document.createElement("td");
+        tdEmail.textContent = r.email;
+
+        const tdPeriod = document.createElement("td");
+        tdPeriod.textContent = r.period;
+
+        const tdDuties = document.createElement("td");
+        tdDuties.textContent = r.duties;
+
+        const tdActions = document.createElement("td");
+        tdActions.className = "td-actions";
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger";
+        delBtn.textContent = "Удалить";
+        delBtn.addEventListener("click", () => {
+          rows = rows.filter(x => x.id !== r.id);
+          saveData(rows);
+          renderTable();
+        });
+        tdActions.appendChild(delBtn);
+
+        tr.append(tdCompany, tdPosition, tdEmail, tdPeriod, tdDuties, tdActions);
+        tbody.appendChild(tr);
+      });
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!validateForm()) return;
+
+      const newRow = {
+        id: crypto.randomUUID(),
+        company: fields.company.value.trim(),
+        position: fields.position.value.trim(),
+        email: fields.email.value.trim(),
+        period: fields.period.value.trim(),
+        duties: fields.duties.value.trim(),
+      };
+
+      rows.unshift(newRow); // добавляем наверх
+      saveData(rows);
+      renderTable();
+
+      form.reset();
+      clearValidation();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      form.reset();
+      clearValidation();
+    });
+
+    // Подчищаем красную рамку при вводе
+    Object.values(fields).forEach((el) => {
+      el.addEventListener("input", () => el.classList.remove("invalid"));
+    });
+
+    renderTable();
+
+    // =========================
+    // Task 2: Slider (no libs)
+    // =========================
+    const track = document.getElementById("track");
+    const slides = Array.from(track.children);
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dotsWrap = document.getElementById("dots");
+
+    let index = 0;
+    let timerId = null;
+    const AUTO_MS = 5000;
+
+    // dots
+    const dots = slides.map((_, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dot";
+      b.ariaLabel = "Перейти к слайду " + (i + 1);
+      b.addEventListener("click", () => {
+        goTo(i);
+        restartAuto();
+      });
+      dotsWrap.appendChild(b);
+      return b;
+    });
+
+    function updateDots() {
+      dots.forEach((d, i) => d.classList.toggle("active", i === index));
+    }
+
+    function goTo(i) {
+      // цикличность
+      if (i < 0) i = slides.length - 1;
+      if (i >= slides.length) i = 0;
+
+      index = i;
+      track.style.transform = `translateX(-${index * 100}%)`;
+      updateDots();
+    }
+
+    function next() { goTo(index + 1); }
+    function prev() { goTo(index - 1); }
+
+    prevBtn.addEventListener("click", () => {
+      prev();
+      restartAuto();
+    });
+
+    nextBtn.addEventListener("click", () => {
+      next();
+      restartAuto();
+    });
+
+    function startAuto() {
+      stopAuto();
+      timerId = setInterval(next, AUTO_MS);
+    }
+
+    function stopAuto() {
+      if (timerId) clearInterval(timerId);
+      timerId = null;
+    }
+
+    function restartAuto() {
+      startAuto();
+    }
+
+    // пауза при наведении (не обязательно, но удобно)
+    const slider = document.getElementById("slider");
+    slider.addEventListener("mouseenter", stopAuto);
+    slider.addEventListener("mouseleave", startAuto);
+
+    goTo(0);
+    startAuto();
+  </script>
+</body>
+</html>
